@@ -1,33 +1,51 @@
 {
     "name": "supabase/supabase-php",
+    "description": "Supabase PHP client library",
     "type": "library",
-    "description": "Supabase client for PHP",
-    "keywords": ["supabase","supabasephp"],
-    "homepage": "https://github.com/supabase-community/storage-php",
-    "autoload": {
-        "psr-0": { "": "src/" },
-        "psr-4": {
-            "Supabase\\": "src/"
-        }
-    },
-    "autoload-dev": {
-        "psr-4": {
-            "Supabase\\Test\\": "tests/"
-        }
-    },
+    "license": "MIT",
+    "keywords": ["supabase", "supabase-php", "postgrest", "edge-functions"],
+    "homepage": "https://github.com/supabase-community/supabase-php",
     "authors": [
         {
             "name": "norm",
             "email": "norm@zerocopylabs.com"
         }
     ],
-    "require-dev": {
-        "phpunit/phpunit": "9.6"
-    },
     "require": {
-        "supabase/functions-php": "0.0.3",
-        "supabase/storage-php": "0.0.2",
-        "supabase/gotrue-php": "0.0.2",
-        "supabase/postgrest-php": "0.0.3"
+        "php": "^8.3",
+        "php-http/discovery": "^1.20",
+        "psr/http-client": "^1.0",
+        "psr/http-factory": "^1.0",
+        "psr/http-message": "^1.0 || ^2.0",
+        "supabase/functions-php": "^0.1",
+        "supabase/postgrest-php": "^0.1"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.21",
+        "nyholm/psr7": "^1.8",
+        "php-http/mock-client": "^1.6",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^11.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Supabase\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Supabase\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "analyse": "phpstan analyse",
+        "format": "pint src tests/Unit"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "php-http/discovery": true
+        }
     }
 }

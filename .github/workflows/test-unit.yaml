@@ -2,30 +2,47 @@ name: Unit Tests
 
 on:
   push: {}
+  pull_request: {}
 
 jobs:
   phpunit:
-    strategy:
-      matrix:
-        php-version: [8.0, 8.1, 8.2]
-
+    name: PHP ${{ matrix.php-version }} / ${{ matrix.dependencies }}
     runs-on: ubuntu-latest
-    continue-on-error: true
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.3', '8.4']
+        dependencies: ['highest', 'lowest']
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Setup PHP ${{ matrix.php-version }}
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-version }}
-          extensions: mbstring, intl, sodium, soda, mbstring, curl
+          extensions: mbstring, intl, sodium, curl
           ini-values: post_max_size=256M, max_execution_time=180
           coverage: none
 
       - name: Install dependencies
-        run: composer install
+        run: |
+          if [ "${{ matrix.dependencies }}" = "lowest" ]; then
+            composer update --prefer-lowest --prefer-dist --no-interaction
+          else
+            composer update --prefer-dist --no-interaction
+          fi
 
-      - name: Run Unit tests
-        run: ./vendor/bin/phpunit --testsuite test-unit
+      - name: Validate Composer configuration
+        run: composer validate --strict
+
+      - name: Check formatting
+        run: composer format -- --test
+
+      - name: Run static analysis
+        run: composer analyse
+
+      - name: Run unit tests
+        run: composer test
