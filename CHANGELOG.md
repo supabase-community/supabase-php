@@ -2,6 +2,19 @@
 
 All notable changes to `supabase/supabase-php` are documented in this file.
 
+## [0.2.0]
+
+### Added
+
+- `Supabase\SupabaseClient::auth()` and `Supabase\SupabaseClient::storage()`
+  accessors backed by `supabase/gotrue-php` (`Supabase\Auth\`) and
+  `supabase/storage-php` (`Supabase\Storage\`).
+- Optional `SessionStorageInterface` parameter on `SupabaseClient::__construct()`
+  and `SupabaseClient::create()`.
+- Automatic JWT propagation and 401 session refresh from `auth()` into
+  `postgrest()`, `functions()`, and `storage()` when no custom token provider is
+  configured.
+
 ## [0.1.0]
 
 ### Added

@@ -1,7 +1,8 @@
 # Supabase PHP Client
 
-The Supabase PHP client provides a small, typed entry point for calling Supabase
-PostgREST and Edge Functions from PHP 8.3+ applications.
+The Supabase PHP client provides a typed, PSR-18/17 entry point for calling
+Supabase Auth, PostgREST, Storage, and Edge Functions from PHP 8.3+
+applications.
 
 ## `0.1.0` rewrite
 
@@ -18,8 +19,9 @@ the legacy `CreateClient` umbrella API with:
 The legacy `0.0.x` tags remain available on Packagist and in the repository
 history for applications that still use the old umbrella API.
 
-Auth, Storage, and Realtime are intentionally not part of `0.1.0`. They are
-deferred to future releases.
+In `0.2.0`, Auth (`$client->auth()`) and Storage (`$client->storage()`) are
+wired into `SupabaseClient` with automatic JWT propagation and 401 session
+refresh. Realtime is deferred to a future release.
 
 ## Installation
 
@@ -51,6 +53,16 @@ $response = $client->rpc('my_function', ['a' => 1])->execute();
 
 // Invoke an Edge Function.
 $response = $client->functions()->invoke('hello', ['name' => 'world']);
+
+// Sign in via Auth (JWT automatically propagates to PostgREST, Functions, and Storage).
+$auth = $client->auth()->signInWithPassword([
+    'email' => 'ada@example.com',
+    'password' => 'secret',
+]);
+
+// Work with Storage buckets and objects.
+$buckets = $client->storage()->listBuckets();
+$publicUrl = $client->storage()->from('avatars')->getPublicUrl('ada.png');
 ```
 
 ### Authentication tokens
