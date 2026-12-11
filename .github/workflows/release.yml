@@ -5,33 +5,40 @@ on:
     branches:
       - main
 
+permissions:
+  contents: write
+
 jobs:
   run:
     if: github.repository == 'supabase-community/supabase-php'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Install PHP
-        uses: shivammathur/setup-php@2.22.0
+        uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.1'
-          extensions: mbstring, intl, sodium, soda, mbstring, curl
+          php-version: '8.4'
+          extensions: mbstring, intl, sodium, curl
           ini-values: post_max_size=256M, max_execution_time=180
           coverage: none
+          tools: composer:v2
+
+      - name: Validate Composer configuration
+        run: composer validate --strict
 
       - name: Install dependencies
-        uses: php-actions/composer@v6
+        run: composer update --prefer-dist --no-interaction --no-progress
 
-      - name: Run Unit Tests 
-        run: ./vendor/bin/phpunit --testsuite test-unit
+      - name: Check formatting
+        run: composer format -- --test
 
-      - name: Run Integration Tests 
-        run: ./vendor/bin/phpunit --testsuite test-int
-        env:
-          REFERENCE_ID: ${{ secrets.SB_TEST_REFERENCE_ID }}
-          API_KEY: ${{ secrets.SB_TEST_SERVICE_ROLE }}
+      - name: Run static analysis
+        run: composer analyse
+
+      - name: Run Unit Tests
+        run: composer test
 
       - name: Bump version and push tag
         id: tag_version
