@@ -3,7 +3,7 @@
     "description": "Supabase PHP client library",
     "type": "library",
     "license": "MIT",
-    "keywords": ["supabase", "supabase-php", "postgrest", "edge-functions"],
+    "keywords": ["supabase", "supabase-php", "auth", "postgrest", "storage", "edge-functions"],
     "homepage": "https://github.com/supabase-community/supabase-php",
     "authors": [
         {
@@ -18,7 +18,9 @@
         "psr/http-factory": "^1.0",
         "psr/http-message": "^1.0 || ^2.0",
         "supabase/functions-php": "^0.1",
-        "supabase/postgrest-php": "^0.1"
+        "supabase/gotrue-php": "^0.1",
+        "supabase/postgrest-php": "^0.1",
+        "supabase/storage-php": "^0.1"
     },
     "require-dev": {
         "laravel/pint": "^1.21",

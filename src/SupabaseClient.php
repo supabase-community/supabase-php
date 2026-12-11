@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Supabase;
 
 use Psr\Http\Client\ClientInterface;
+use Supabase\Auth\AuthClient;
+use Supabase\Auth\Storage\SessionStorageInterface;
 use Supabase\Functions\FunctionsClient;
 use Supabase\Http\SupabaseHttpClient;
 use Supabase\Postgrest\PostgrestClient;
 use Supabase\Postgrest\PostgrestFilterBuilder;
 use Supabase\Postgrest\PostgrestQueryBuilder;
+use Supabase\Storage\StorageClient;
 
 final class SupabaseClient
 {
@@ -17,9 +20,17 @@ final class SupabaseClient
 
     private readonly SupabaseHttpClient $httpClient;
 
+    private readonly SupabaseHttpClient $authHttpClient;
+
+    private readonly ?SessionStorageInterface $authStorage;
+
+    private ?AuthClient $auth = null;
+
     private ?PostgrestClient $postgrest = null;
 
     private ?FunctionsClient $functions = null;
+
+    private ?StorageClient $storage = null;
 
     /**
      * @param  null|\Closure(): ?string  $tokenProvider
@@ -29,9 +40,18 @@ final class SupabaseClient
         SupabaseClientOptions $options,
         ?\Closure $tokenProvider = null,
         ?\Closure $tokenRefresher = null,
+        ?SessionStorageInterface $authStorage = null,
     ) {
         $this->options = $options;
-        $this->httpClient = new SupabaseHttpClient($options, $tokenProvider, $tokenRefresher);
+        $this->authStorage = $authStorage;
+        $this->authHttpClient = new SupabaseHttpClient($options);
+        $this->httpClient = new SupabaseHttpClient(
+            $options,
+            $tokenProvider ?? fn (): ?string => $this->auth?->getAccessToken(),
+            $tokenRefresher ?? function (): void {
+                $this->refreshAuthSessionIfPresent();
+            },
+        );
     }
 
     /**
@@ -47,6 +67,7 @@ final class SupabaseClient
         ?ClientInterface $httpClient = null,
         ?\Closure $tokenProvider = null,
         ?\Closure $tokenRefresher = null,
+        ?SessionStorageInterface $authStorage = null,
     ): self {
         return new self(
             new SupabaseClientOptions(
@@ -58,6 +79,18 @@ final class SupabaseClient
             ),
             $tokenProvider,
             $tokenRefresher,
+            $authStorage,
+        );
+    }
+
+    public function auth(): AuthClient
+    {
+        return $this->auth ??= new AuthClient(
+            url: $this->options->serviceUrl(Service::Auth),
+            httpClient: $this->authHttpClient,
+            requestFactory: $this->options->requestFactory,
+            streamFactory: $this->options->streamFactory,
+            storage: $this->authStorage,
         );
     }
 
@@ -76,6 +109,16 @@ final class SupabaseClient
     {
         return $this->functions ??= new FunctionsClient(
             url: $this->options->serviceUrl(Service::Functions),
+            httpClient: $this->httpClient,
+            requestFactory: $this->options->requestFactory,
+            streamFactory: $this->options->streamFactory,
+        );
+    }
+
+    public function storage(): StorageClient
+    {
+        return $this->storage ??= new StorageClient(
+            url: $this->options->serviceUrl(Service::Storage),
             httpClient: $this->httpClient,
             requestFactory: $this->options->requestFactory,
             streamFactory: $this->options->streamFactory,
@@ -114,5 +157,14 @@ final class SupabaseClient
     public function options(): SupabaseClientOptions
     {
         return $this->options;
+    }
+
+    private function refreshAuthSessionIfPresent(): void
+    {
+        if ($this->auth === null || $this->auth->getSession() === null) {
+            return;
+        }
+
+        $this->auth->refreshSession();
     }
 }
