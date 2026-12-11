@@ -19,6 +19,34 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Checkout postgrest-php (next)
+        uses: actions/checkout@v4
+        with:
+          repository: supabase-community/postgrest-php
+          ref: next
+          path: .ci-packages/postgrest-php
+
+      - name: Checkout functions-php (next)
+        uses: actions/checkout@v4
+        with:
+          repository: supabase-community/functions-php
+          ref: next
+          path: .ci-packages/functions-php
+
+      - name: Checkout gotrue-php (next)
+        uses: actions/checkout@v4
+        with:
+          repository: supabase-community/gotrue-php
+          ref: next
+          path: .ci-packages/gotrue-php
+
+      - name: Checkout storage-php (next)
+        uses: actions/checkout@v4
+        with:
+          repository: supabase-community/storage-php
+          ref: next
+          path: .ci-packages/storage-php
+
       - name: Setup PHP ${{ matrix.php-version }}
         uses: shivammathur/setup-php@v2
         with:
@@ -27,16 +55,21 @@ jobs:
           ini-values: post_max_size=256M, max_execution_time=180
           coverage: none
 
-      - name: Install dependencies
-        run: |
-          if [ "${{ matrix.dependencies }}" = "lowest" ]; then
-            composer update --prefer-lowest --prefer-dist --no-interaction
-          else
-            composer update --prefer-dist --no-interaction
-          fi
-
       - name: Validate Composer configuration
         run: composer validate --strict
+
+      - name: Install dependencies
+        run: |
+          cp composer.json composer.ci.json
+          for pkg in postgrest-php functions-php gotrue-php storage-php; do
+            COMPOSER=composer.ci.json composer config "repositories.${pkg}" \
+              "{\"type\":\"path\",\"url\":\".ci-packages/${pkg}\",\"options\":{\"versions\":{\"supabase/${pkg}\":\"0.1.0\"}}}"
+          done
+          if [ "${{ matrix.dependencies }}" = "lowest" ]; then
+            COMPOSER=composer.ci.json composer update --prefer-lowest --prefer-dist --no-interaction
+          else
+            COMPOSER=composer.ci.json composer update --prefer-dist --no-interaction
+          fi
 
       - name: Check formatting
         run: composer format -- --test
